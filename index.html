@@ -5,81 +5,107 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Simple Calculator</title>
     <style>
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background-color: #f4f4f4;
-            font-family: Arial, sans-serif;
-        }
-        .calculator {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
-        }
-        input, select {
-            margin: 10px 0;
-            padding: 10px;
-            width: 100%;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-        }
-        button {
-            padding: 10px;
-            background-color: #28a745;
-            color: white;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-        button:hover {
-            background-color: #218838;
-        }
-        .result {
-            margin-top: 20px;
-            font-size: 1.2em;
-        }
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .dark { background-color: #333; color: white; }
+        .error { color: red; }
+        #history { margin-top: 20px; }
+        #history ul { list-style-type: none; padding: 0; }
+        #history li { margin: 5px 0; }
     </style>
 </head>
 <body>
-    <div class="calculator">
-        <h1>Simple Calculator</h1>
-        <input type="number" id="num1" placeholder="Enter first number">
-        <input type="number" id="num2" placeholder="Enter second number">
-        <select id="operation">
-            <option value="add">Add</option>
-            <option value="subtract">Subtract</option>
-            <option value="multiply">Multiply</option>
-            <option value="divide">Divide</option>
-        </select>
-        <button onclick="calculate()">Calculate</button>
-        <div class="result" id="result"></div>
+    <h1>Simple Calculator</h1>
+    <input type="text" id="expression" placeholder="Enter expression (e.g., 2+2)" />
+    <button id="calculate">Calculate</button>
+    <button id="clear">Clear</button>
+    <button id="clear-history">Clear History</button>
+    <button id="theme-toggle">Toggle Theme</button>
+    <div id="error" class="error"></div>
+    <div id="history">
+        <h2>Calculation History</h2>
+        <ul></ul>
     </div>
     <script>
-        function calculate() {
-            const num1 = parseFloat(document.getElementById('num1').value);
-            const num2 = parseFloat(document.getElementById('num2').value);
-            const operation = document.getElementById('operation').value;
-            let result;
+        const expressionInput = document.getElementById('expression');
+        const calculateButton = document.getElementById('calculate');
+        const clearButton = document.getElementById('clear');
+        const clearHistoryButton = document.getElementById('clear-history');
+        const themeToggleButton = document.getElementById('theme-toggle');
+        const errorDiv = document.getElementById('error');
+        const historyList = document.querySelector('#history ul');
+        let history = JSON.parse(localStorage.getItem('calcHistory')) || [];
+        const maxHistory = 5;
 
-            switch (operation) {
-                case 'add':
-                    result = num1 + num2;
-                    break;
-                case 'subtract':
-                    result = num1 - num2;
-                    break;
-                case 'multiply':
-                    result = num1 * num2;
-                    break;
-                case 'divide':
-                    result = num2 !== 0 ? num1 / num2 : 'Cannot divide by zero';
-                    break;
-            }
-            document.getElementById('result').innerText = 'Result: ' + result;
+        function updateHistory() {
+            historyList.innerHTML = '';
+            history.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                historyList.appendChild(li);
+            });
         }
+
+        function validateExpression(expr) {
+            try {
+                const result = eval(expr);
+                if (expr.includes('/') && expr.split('/').pop() === '0') {
+                    throw new Error('Division by zero');
+                }
+                return result;
+            } catch (e) {
+                errorDiv.textContent = 'Invalid expression';
+                return null;
+            }
+        }
+
+        function calculate() {
+            const expression = expressionInput.value;
+            const result = validateExpression(expression);
+            if (result !== null) {
+                errorDiv.textContent = '';
+                history.unshift(`${expression} = ${result}`);
+                if (history.length > maxHistory) history.pop();
+                localStorage.setItem('calcHistory', JSON.stringify(history));
+                updateHistory();
+                expressionInput.value = '';
+            }
+        }
+
+        function clear() {
+            expressionInput.value = '';
+            errorDiv.textContent = '';
+        }
+
+        function clearHistory() {
+            history = [];
+            localStorage.removeItem('calcHistory');
+            updateHistory();
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark');
+            const isDark = document.body.classList.contains('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        }
+
+        function loadTheme() {
+            const theme = localStorage.getItem('theme');
+            if (theme === 'dark') {
+                document.body.classList.add('dark');
+            }
+        }
+
+        calculateButton.addEventListener('click', calculate);
+        clearButton.addEventListener('click', clear);
+        clearHistoryButton.addEventListener('click', clearHistory);
+        themeToggleButton.addEventListener('click', toggleTheme);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') calculate();
+            if (event.key === 'Escape') clear();
+        });
+
+        loadTheme();
+        updateHistory();
     </script>
 </body>
 </html>
